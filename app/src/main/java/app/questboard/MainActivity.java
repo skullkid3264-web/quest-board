@@ -43,7 +43,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * 依頼掲示板アプリの外枠。
+ * わが家ボードの外枠。
  * 画面そのものは assets/www/index.html（Web技術）で作り、ここでは
  * ・画面の表示 ・カメラ/ギャラリー ・戻るボタン ・振動 ・自動更新
  * を受け持つ。
@@ -65,7 +65,7 @@ public class MainActivity extends Activity {
     private File downloadedApk;
     private boolean checkedOnLaunch = false;
     private boolean pageIsReady = false;
-    private String pendingQuestId;
+    private String pendingItemId;
     private boolean downloading = false;
 
     @Override
@@ -73,7 +73,7 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
 
         web = new WebView(this);
-        web.setBackgroundColor(0xFF1B120D);
+        web.setBackgroundColor(0xFFF6F1E9);
         setContentView(web);
 
         WebSettings s = web.getSettings();
@@ -146,7 +146,7 @@ public class MainActivity extends Activity {
 
         web.addJavascriptInterface(new Bridge(), "Android");
 
-        pendingQuestId = getIntent().getStringExtra("questId");
+        pendingItemId = getIntent().getStringExtra("itemId");
 
         if (savedInstanceState != null) {
             web.restoreState(savedInstanceState);
@@ -158,12 +158,12 @@ public class MainActivity extends Activity {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        String id = intent.getStringExtra("questId");
+        String id = intent.getStringExtra("itemId");
         if (id == null) return;
         if (pageIsReady) {
-            callJs("QB.openQuest && QB.openQuest(" + JSONObject.quote(id) + ")");
+            callJs("App.openItem && App.openItem(" + JSONObject.quote(id) + ")");
         } else {
-            pendingQuestId = id;
+            pendingItemId = id;
         }
     }
 
@@ -195,7 +195,7 @@ public class MainActivity extends Activity {
             if (canInstall() && downloadedApk != null) {
                 installApk(downloadedApk);
             } else {
-                callJs("QB.onUpdateError(" + JSONObject.quote("更新するには「このアプリからのインストール」を許可してください。") + ")");
+                callJs("App.onUpdateError(" + JSONObject.quote("更新するには「このアプリからのインストール」を許可してください。") + ")");
             }
         }
     }
@@ -203,7 +203,7 @@ public class MainActivity extends Activity {
     @Override
     @SuppressWarnings("deprecation")
     public void onBackPressed() {
-        web.evaluateJavascript("(window.QB && QB.handleBack) ? QB.handleBack() : 'false'", value -> {
+        web.evaluateJavascript("(window.App && App.handleBack) ? App.handleBack() : 'false'", value -> {
             if (!"\"true\"".equals(value)) {
                 MainActivity.super.onBackPressed();
             }
@@ -264,7 +264,7 @@ public class MainActivity extends Activity {
             });
         }
 
-        /** 画面から、お知らせを予約したい依頼の一覧（[{id, at, title}]）が届く */
+        /** 画面から、お知らせを予約したい予定の一覧（[{id, at, title}]）が届く */
         @JavascriptInterface
         public void syncReminders(String json) {
             try {
@@ -292,9 +292,9 @@ public class MainActivity extends Activity {
         public void pageReady() {
             main.post(() -> {
                 pageIsReady = true;
-                if (pendingQuestId != null) {
-                    callJs("QB.openQuest && QB.openQuest(" + JSONObject.quote(pendingQuestId) + ")");
-                    pendingQuestId = null;
+                if (pendingItemId != null) {
+                    callJs("App.openItem && App.openItem(" + JSONObject.quote(pendingItemId) + ")");
+                    pendingItemId = null;
                 }
                 if (!checkedOnLaunch) {
                     checkedOnLaunch = true;
@@ -305,7 +305,7 @@ public class MainActivity extends Activity {
     }
 
     private void callJs(String code) {
-        main.post(() -> web.evaluateJavascript("window.QB && " + code, null));
+        main.post(() -> web.evaluateJavascript("window.App && " + code, null));
     }
 
     // ---------------------------------------------------------------
@@ -314,7 +314,7 @@ public class MainActivity extends Activity {
     private void checkForUpdate(boolean manual) {
         final String repo = BuildConfig.UPDATE_REPO;
         if (repo == null || repo.isEmpty()) {
-            if (manual) callJs("QB.onUpdateError(" + JSONObject.quote("この版には更新先が設定されていません。") + ")");
+            if (manual) callJs("App.onUpdateError(" + JSONObject.quote("この版には更新先が設定されていません。") + ")");
             return;
         }
         io.execute(() -> {
@@ -342,13 +342,13 @@ public class MainActivity extends Activity {
 
                 if (latest > BuildConfig.VERSION_CODE && apkUrl != null) {
                     pendingApkUrl = apkUrl;
-                    callJs("QB.onUpdateAvailable(" + JSONObject.quote(String.valueOf(latest)) + "," + JSONObject.quote(notes) + "," + JSONObject.quote(apkUrl) + ")");
+                    callJs("App.onUpdateAvailable(" + JSONObject.quote(String.valueOf(latest)) + "," + JSONObject.quote(notes) + "," + JSONObject.quote(apkUrl) + ")");
                 } else if (manual) {
-                    callJs("QB.onUpToDate()");
+                    callJs("App.onUpToDate()");
                 }
             } catch (Exception e) {
                 if (manual) {
-                    callJs("QB.onUpdateError(" + JSONObject.quote("新しい版を確かめられませんでした。通信状態を確かめて、もう一度試してください。") + ")");
+                    callJs("App.onUpdateError(" + JSONObject.quote("新しい版を確かめられませんでした。通信状態を確かめて、もう一度試してください。") + ")");
                 }
             }
         });
@@ -380,7 +380,7 @@ public class MainActivity extends Activity {
                             int pct = (int) (done * 100 / total);
                             if (pct != lastPct) {
                                 lastPct = pct;
-                                callJs("QB.onUpdateProgress(" + pct + ")");
+                                callJs("App.onUpdateProgress(" + pct + ")");
                             }
                         }
                     }
@@ -397,13 +397,13 @@ public class MainActivity extends Activity {
                         try {
                             startActivityForResult(i, REQ_INSTALL_PERMISSION);
                         } catch (ActivityNotFoundException e) {
-                            callJs("QB.onUpdateError(" + JSONObject.quote("設定画面を開けませんでした。設定から、このアプリのインストール許可をオンにしてください。") + ")");
+                            callJs("App.onUpdateError(" + JSONObject.quote("設定画面を開けませんでした。設定から、このアプリのインストール許可をオンにしてください。") + ")");
                         }
                     }
                 });
             } catch (Exception e) {
                 main.post(() -> downloading = false);
-                callJs("QB.onUpdateError(" + JSONObject.quote("新しい版を取得できませんでした。通信状態を確かめて、もう一度試してください。") + ")");
+                callJs("App.onUpdateError(" + JSONObject.quote("新しい版を取得できませんでした。通信状態を確かめて、もう一度試してください。") + ")");
             }
         });
     }
@@ -420,7 +420,7 @@ public class MainActivity extends Activity {
         try {
             startActivity(i);
         } catch (ActivityNotFoundException e) {
-            callJs("QB.onUpdateError(" + JSONObject.quote("インストール画面を開けませんでした。") + ")");
+            callJs("App.onUpdateError(" + JSONObject.quote("インストール画面を開けませんでした。") + ")");
         }
     }
 
@@ -429,7 +429,7 @@ public class MainActivity extends Activity {
         HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
         c.setConnectTimeout(15000);
         c.setReadTimeout(30000);
-        c.setRequestProperty("User-Agent", "QuestBoard-Android");
+        c.setRequestProperty("User-Agent", "FamilyBoard-Android");
         return c;
     }
 

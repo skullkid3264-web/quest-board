@@ -10,7 +10,7 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
 
-/** 予約した時間になったら、依頼のお知らせを出す */
+/** 予約した時間になったら、予定のお知らせを出す */
 public class ReminderReceiver extends BroadcastReceiver {
 
     @Override
@@ -28,17 +28,17 @@ public class ReminderReceiver extends BroadcastReceiver {
         Reminders.ensureChannel(c);
 
         Intent open = new Intent(c, MainActivity.class);
-        open.putExtra("questId", id);
+        open.putExtra("itemId", id);
         open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent tap = PendingIntent.getActivity(c, id.hashCode(), open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-        String text = title == null || title.isEmpty() ? "依頼の時間です" : title;
+        String text = title == null || title.isEmpty() ? "予定の時間です" : title;
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(c, Reminders.CHANNEL) : new Notification.Builder(c);
         b.setSmallIcon(R.drawable.ic_notify)
-                .setContentTitle("依頼のお知らせ")
+                .setContentTitle("予定のお知らせ")
                 .setContentText(text)
                 .setStyle(new Notification.BigTextStyle().bigText(text))
-                .setColor(0xFFC0392B)
+                .setColor(0xFFD9774B)
                 .setContentIntent(tap)
                 .setAutoCancel(true);
         if (Build.VERSION.SDK_INT < 26) {
