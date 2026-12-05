@@ -13,7 +13,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
- * 依頼ごとの「お知らせ」の予約を管理する。
+ * 予定ごとの「お知らせ」の予約を管理する。
  * 予約の一覧は端末内（SharedPreferences）にも保存しておき、
  * 再起動やアプリの更新で予約が消えたときに張り直せるようにする。
  */
@@ -40,7 +40,7 @@ final class Reminders {
 
     private static PendingIntent alarmIntent(Context c, String id, String title) {
         Intent i = new Intent(c, ReminderReceiver.class);
-        i.setAction("app.questboard.REMIND." + id);   // 依頼ごとに別の予約として扱われるように
+        i.setAction("app.questboard.REMIND." + id);   // 予定ごとに別の予約として扱われるように
         i.putExtra("id", id);
         i.putExtra("title", title);
         return PendingIntent.getBroadcast(c, id.hashCode(), i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
@@ -108,8 +108,8 @@ final class Reminders {
         if (Build.VERSION.SDK_INT < 26) return;
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         if (nm == null) return;
-        NotificationChannel ch = new NotificationChannel(CHANNEL, "依頼のお知らせ", NotificationManager.IMPORTANCE_HIGH);
-        ch.setDescription("依頼掲示板で決めた時間に届くお知らせ");
+        NotificationChannel ch = new NotificationChannel(CHANNEL, "予定のお知らせ", NotificationManager.IMPORTANCE_HIGH);
+        ch.setDescription("わが家ボードの予定のお知らせ");
         nm.createNotificationChannel(ch);
     }
 }
